@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <title>DAON TACTICAL FIELD OS v2.5 (PC ONLY)</title>
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script>
+        window.MathJax = {
+            tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+            options: { skipHtmlTags: ['script', 'style', 'textarea', 'pre', 'code'] }
+        };
+    </script>
+    <style>
+        :root {
+            --accent: #06b6d4;
+            --bg: #020617;
+            --card: #0f172a;
+            --border: #334155;
+        }
+
+        body {
+            background: var(--bg);
+            color: #f8fafc;
+            font-family: sans-serif;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .header {
+            background: var(--accent);
+            color: #000;
+            padding: 12px;
+            font-weight: 900;
+            font-size: 1rem;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        #chatLog {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
+        .input-area {
+            background: var(--card);
+            border-top: 1px solid var(--border);
+            padding: 12px;
+        }
+
+        .row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        textarea {
+            flex: 1;
+            background: #000;
+            color: var(--accent);
+            border: 1px solid var(--border);
+            padding: 10px;
+            border-radius: 4px;
+            height: 60px;
+            resize: none;
+            font-family: inherit;
+        }
+
+        button {
+            border-radius: 4px;
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .btn-scan {
+            background: #1e293b;
+            color: var(--accent);
+            border: 1px solid var(--accent);
+            padding: 0 15px;
+        }
+
+        .btn-exec {
+            background: var(--accent);
+            color: #000;
+            padding: 0 25px;
+            font-size: 1rem;
+        }
+
+        .btn-save {
+            background: #10b981;
+            color: #000;
+            padding: 5px 12px;
+            font-size: 0.8rem;
+        }
+
+        select {
+            background: #000;
+            color: #fff;
+            border: 1px solid var(--border);
+            padding: 5px;
+            font-size: 0.85rem;
+            flex: 1;
+            border-radius: 4px;
+        }
+
+        .ai-reply {
+            background: rgba(6, 182, 212, 0.05);
+            border-left: 3px solid var(--accent);
+            padding: 12px;
+            margin: 10px 0;
+            border-radius: 0 8px 8px 0;
+            white-space: pre-wrap;
+            /* 🚨 break-all을 삭제하거나 아래와 같이 keep-all로 변경 */
+            word-break: keep-all !important;
+            overflow-wrap: break-word;
+            line-height: 1.8;
+        }
+
+        /* 🚨 [추가] MathJax 기호 가로 정렬 고정 */
+        .mjx-container {
+            display: inline-block !important;
+            margin: 0 2px !important;
+            vertical-align: middle !important;
+            white-space: nowrap !important;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="header">
+        <span>SYSTEM: DAON TACTICAL FIELD OS v2.5</span>
+        <span onclick="location.reload()" style="cursor:pointer;">🔄</span>
+    </div>
+
+    <div id="chatLog">
+        <div style="color:var(--accent);">📡 기동 타격대 엔진(PC 전용) 접속 완료. 상황을 보고하십시오.</div>
+    </div>
+
+    <div class="input-area">
+        <div class="row">
+            <select id="modelSelect">
+                <option value="models/gemini-2.5-flash" selected>Flash 2.5 (속보용)</option>
+                <option value="models/gemini-2.5-pro">pro 2.5 (분석용)</option>
+                <option value="models/gemini-3.1-pro-preview">Pro 3.1 (정밀 분석용)</option>
+            </select>
+            <button class="btn-save" onclick="saveTxt()">💾 저장</button>
+        </div>
+        <div class="row">
+            <input type="file" id="fileIn" accept="image/*" style="display:none;" onchange="handleFile(this)">
+            <button class="btn-scan" onclick="document.getElementById('fileIn').click()">📷 SCAN</button>
+            <textarea id="txtIn" placeholder="상황 보고... (Enter: 전송 / Shift+Enter: 줄바꿈)"
+                onkeydown="handleChatKey(event)"></textarea>
+            <button class="btn-exec" id="execBtn" onclick="send()">EXEC</button>
+        </div>
+    </div>
+
+    <script>
+        let history = [];
+        let photos = [];
+
+        // 🚨 [신규] Enter 전송 로직
+        function handleChatKey(event) {
+            if (event.key === 'Enter') {
+                if (!event.shiftKey) {
+                    event.preventDefault(); // Enter만 누르면 줄바꿈 방지 후 전송
+                    send();
+                }
+            }
+        }
+
+        function handleFile(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = e => {
+                    photos.push({ mime_type: input.files[0].type, data: e.target.result.split(',')[1] });
+                    document.getElementById('chatLog').innerHTML += `<div style="color:var(--accent); font-size:0.8rem;">📸 사진 1장 대기 중...</div>`;
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        async function send() {
+            const txt = document.getElementById('txtIn').value;
+            const log = document.getElementById('chatLog');
+            const btn = document.getElementById('execBtn');
+            if (!txt && photos.length === 0) return;
+
+            btn.disabled = true;
+            log.innerHTML += `<div style="text-align:right; color:#94a3b8; margin:10px 0; font-size:0.85rem;">👤 소장님: ${txt}</div>`;
+
+            try {
+                // 🚨 [복구] 메인 화면(부모 창)에 입력된 현장/부품 인덱스를 강제 스틸
+                const parentSite = window.opener ? window.opener.document.getElementById('siteInput').value : "Unknown";
+                const parentPart = window.opener ? window.opener.document.getElementById('partInput').value : "Unknown";
+
+                const res = await fetch('/tactical_chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        symptom: txt || "이미지 분석 보고 바람.",
+                        attachments: photos,
+                        model: document.getElementById('modelSelect').value,
+                        site: parentSite, // 🚨 추가
+                        part: parentPart  // 🚨 추가
+                    })
+                });
+                const data = await res.json();
+
+                // 🚨 AI의 답변을 그대로 줄바꿈만 해서 출력
+                let reply = data.reply.replace(/\n/g, '<br>');
+                reply = reply.replace(/➤/g, '<span style="color:var(--accent); font-weight:bold;">➤</span>');
+
+                log.innerHTML += `<div class="ai-reply">${reply}</div>`;
+
+                // 히스토리 저장 (추후 저장 기능용)
+                history.push(`소장님: ${txt}`, `AI: ${data.reply}`);
+
+                if (window.MathJax) MathJax.typesetPromise();
+
+            } catch (e) {
+                log.innerHTML += `<div style="color:red;">❌ 통신 에러 발생</div>`;
+            } finally {
+                btn.disabled = false;
+                document.getElementById('txtIn').value = '';
+                photos = [];
+                log.scrollTop = log.scrollHeight;
+            }
+        }
+
+        function saveTxt() {
+            if (history.length === 0) return;
+            const blob = new Blob([history.join('\n\n')], { type: 'text/plain' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `DAON_REPORT_${new Date().getTime()}.txt`;
+            a.click();
+        }
+    </script>
+</body>
+
+</html>

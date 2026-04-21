@@ -1,0 +1,1582 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <!-- [Optimization] Preconnect to CDNs for faster DNS lookup -->
+    <link rel="preconnect" href="https://cdn.jsdelivr.net">
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com">
+    <link rel="stylesheet" as="style" crossorigin
+        href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.css" />
+
+    <!-- [Optimization] Defer scripts to prevent render-blocking -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)'], ['$$', '$$']], // 여기에 $$ 추가
+                displayMath: [['\\[', '\\]']], // 여기 있던 $$ 제거
+                processEscapes: true
+            },
+            options: {
+                skipHtmlTags: ['script', 'style', 'textarea', 'pre', 'code']
+            }
+        };
+    </script>
+
+    <meta charset="UTF-8">
+    <title>DAON Smart Diagnostic System v2.0</title>
+    <style>
+        :root {
+            --bg-body: #0f172a;
+            --bg-card: #1e293b;
+            --border: #334155;
+            --text-main: #d5dae4;
+            --text-muted: #94a3b8;
+            --accent: #06b6d4;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --font: 'Pretendard', 'Malgun Gothic', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            font-family: var(--font);
+            margin: 0;
+            padding: 40px 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+        }
+
+        .header-wrapper {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-bottom: -10px;
+        }
+
+        h1 {
+            font-size: 2.2rem;
+            font-weight: 800;
+            background: linear-gradient(to right, #06b6d4, #3b82f6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin: 0;
+        }
+
+        .header-meta {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin-top: 5px;
+        }
+
+        .reset-btn {
+            background: #334155;
+            color: #d5dae4;
+            border: 1px solid var(--border);
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .reset-btn:hover {
+            background: #475569;
+            color: white;
+        }
+
+        .control-panel {
+            display: grid;
+            grid-template-columns: 1.2fr 1fr 1.2fr 3fr;
+            gap: 20px;
+            background: var(--bg-card);
+            padding: 30px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            align-items: stretch;
+        }
+
+        .input-group.stacked {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 15px;
+        }
+
+        .input-group input,
+        .input-group select {
+            width: 100%;
+            box-sizing: border-box;
+            font-size: 1rem;
+            background-color: #ffffff;
+            color: #1e293b;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 8px;
+        }
+
+        .input-group textarea {
+            width: 100%;
+            box-sizing: border-box;
+            font-size: 1rem;
+            height: 100%;
+            min-height: 140px;
+            line-height: 1.6;
+            background-color: #073848;
+            color: var(--text-main);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 15px;
+            font-family: var(--font);
+            resize: none;
+        }
+
+        .btn-group {
+            grid-column: 1 / -1;
+            display: flex;
+            gap: 8px;
+            /* 버튼 사이 간격 */
+            margin-top: 10px;
+        }
+
+        .primary-btn {
+            background: linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%);
+            color: white;
+            border: none;
+            padding: 0 15px;
+            height: 54px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            cursor: pointer;
+            flex: 1.8;
+            /* 진단 시작 버튼은 조금 더 크게 */
+            transition: transform 0.1s;
+        }
+
+        .secondary-btn {
+            background: #334155;
+            color: white;
+            border: 1px solid var(--border);
+            padding: 0 10px;
+            height: 54px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+        }
+
+        .secondary-btn:hover {
+            background: #475569;
+        }
+
+        .primary-btn:active {
+            transform: scale(0.98);
+        }
+
+        .result-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.5s ease;
+        }
+
+        .result-grid.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 25px;
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 10px;
+            color: var(--accent);
+        }
+
+        .flow-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px 10px;
+        }
+
+        .flow-node {
+            background: #0f172a;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            padding: 12px;
+            text-align: center;
+            width: 100px;
+            font-size: 0.85rem;
+        }
+
+        .flow-node.danger {
+            border-color: var(--danger);
+            color: var(--danger);
+            background: rgba(239, 68, 68, 0.05);
+            font-weight: bold;
+        }
+
+        .flow-node.warning {
+            border-color: var(--warning);
+            color: var(--warning);
+        }
+
+        .flow-node.success {
+            border-color: var(--success);
+            color: var(--success);
+        }
+
+        .flow-arrow {
+            color: var(--text-muted);
+            font-size: 1.5rem;
+        }
+
+        /* [CSS] 수식 전용 물리 방어막 추가 */
+        .analysis-text {
+            white-space: pre-wrap;
+            word-break: keep-all !important;
+            overflow-wrap: break-word;
+            /* 🚨 수식이 들어간 문장의 행간을 2.0으로 넓혀 겹침 방지 */
+            line-height: 2.0 !important;
+        }
+
+        .highlight-box {
+            background: rgba(6, 182, 212, 0.1);
+            border-left: 4px solid var(--accent);
+            padding: 15px 20px 15px 40px;
+            /* 좌측 여백 대폭 확장 (들여쓰기 효과) */
+            margin-bottom: 20px;
+            border-radius: 0 8px 8px 0;
+
+            /* 🚨 [수식 보호 추가] 수식이 세로로 찢어지는 현상 방지 */
+            white-space: pre-wrap;
+            word-break: keep-all !important;
+            overflow-wrap: break-word;
+            line-height: 1.8;
+        }
+
+        .reference-link {
+            display: inline-block;
+            background: #334155;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            margin-right: 8px;
+            margin-bottom: 8px;
+            color: #79c0ff !important;
+            text-decoration: none;
+        }
+
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            background: var(--danger);
+            color: white;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        th {
+            text-align: left;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            padding: 10px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        td {
+            padding: 12px 10px;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.9rem;
+        }
+
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 23, 42, 0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid var(--border);
+            border-top: 5px solid var(--accent);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* 중복 정의 제거됨 (위에서 통합 관리) */
+
+        /* 강조 텍스트(강조하고 싶은 키워드) 스타일 */
+        .analysis-text b {
+            color: #38bdf8;
+            font-weight: 700;
+            text-decoration: underline;
+            /* 핵심 키워드 눈에 잘 띄는 색상 */
+        }
+
+        /* 하이퍼링크 스타일 (보라색 -> 화살표와 동일한 스카이블루) */
+        a {
+            color: #38bdf8;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        a:hover {
+            text-decoration: underline;
+            color: #7dd3fc;
+        }
+
+        /* 신규 모달 스타일 */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 23, 42, 0.85);
+            display: none;
+            justify-content: center;
+            align-items: flex-start;
+            z-index: 2000;
+            overflow-y: auto;
+            padding: 40px 20px;
+        }
+
+        .modal-content {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 25px;
+            width: 100%;
+            color: var(--text-main);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+            position: relative;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: transparent;
+            color: var(--text-muted);
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            line-height: 1;
+        }
+
+        .modal-close:hover {
+            color: white;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="loading-overlay" id="loading">
+        <div class="spinner"></div>
+        <div style="font-weight:700;font-size:1.2rem;">AI 엔지니어가 물리 법칙 기반 분석 중...</div>
+    </div>
+    <div class="container">
+        <div class="header-wrapper">
+            <header>
+                <h1>DAON Smart Diagnostic System</h1>
+                <div class="header-meta">AI Engine v2.0 • Fault Analysis • Predictive Maintenance • Field Report</div>
+            </header>
+            <div style="display:flex; gap:10px; align-items:center;">
+                <button class="secondary-btn" style="background:#4f46e5;" onclick="openAnalyzeChartModal()">📊 분석
+                    차트</button>
+
+                <button class="secondary-btn" style="background:#f43f5e;" onclick="openTacticalOS()">💬 현장 대화</button>
+
+                <button class="secondary-btn" style="background:#059669;" onclick="openHistoryModal()">📘 사내 기록</button>
+
+                <button class="secondary-btn"
+                    style="height:40px; padding:0 15px; font-size:0.9rem; background:#475569; color:white; border:none; margin:0;"
+                    onclick="refreshKnowledge(event)">🔄 지식 동기화</button>
+                <button class="reset-btn" onclick="resetForm()">🔄 폼 초기화 (새 현장)</button>
+            </div>
+
+        </div>
+        <div class="control-panel">
+            <div class="input-group stacked">
+                <div><label>1. Model (모델)</label><input list="modelList" id="modelInput" placeholder="AHU, OAC 등"
+                        onclick="this.value='';" onfocus="this.select();"><datalist id="modelList">
+                        <option value="AHU"></option>
+                        <option value="OAC"></option>
+                        <option value="CRAC"></option>
+                        <option value="FCU"></option>
+                        <option value="CHILLER"></option>
+                        <option value="PUMP"></option>
+                    </datalist></div>
+                <div><label>3. Site Name (현장명)</label><input type="text" id="siteInput" placeholder="예: 당진 NCK"
+                        onfocus="this.select();"></div>
+            </div>
+            <div class="input-group stacked">
+                <div><label>2. Part Name (품명)</label><input list="partList" id="partInput" placeholder="FAN, COIL 등"
+                        onclick="this.value='';" onfocus="this.select();"><datalist id="partList">
+                        <option value="FAN"></option>
+                        <option value="MOTOR"></option>
+                        <option value="COIL"></option>
+                        <option value="FILTER"></option>
+                        <option value="DAMPER"></option>
+                        <option value="VALVE"></option>
+                        <option value="COMPRESSOR"></option>
+                        <option value="CASING"></option>
+                        <option value="BEARING"></option>
+                        <option value="BELT"></option>
+                    </datalist></div>
+                <div><label>4. AI Engine (분석 엔진)</label>
+                    <select id="aiModelInput" style="color:#0284c7; font-weight:bold;">
+                        <option value="gemini-2.5-flash">기본</option>
+                        <option value="gemini-2.5-pro">전문</option>
+                        <option value="gemini-3.1-pro-preview">심층 분석</option>
+                        <option value="gemini-3.1-flash-lite-preview">코드작성용</option>
+                    </select>
+                </div>
+            </div>
+            <div class="input-group">
+                <label>3. Data Files (도면/사진)</label>
+                <input type="file" id="fileUpload" multiple accept=".pdf, image/*" style="display:none;"
+                    onchange="updateFileList()">
+                <button class="secondary-btn" style="width:100%;height:50px;"
+                    onclick="document.getElementById('fileUpload').click()">📂 클릭하여 업로드</button>
+                <div id="fileStatus" style="font-size:0.8rem;color:var(--text-muted);">* 도면/열화상 PDF 분석 지원</div>
+            </div>
+            <div class="input-group stacked">
+                <div style="flex: 1; display: flex; flex-direction: column;">
+                    <label>5. Symptom Description (상세 증상)</label>
+                    <textarea id="symptomInput" placeholder="이상 현상을 구체적으로 서술하세요... (첫 줄의 핵심 증상은 사내 DB 검색에 자동 활용됩니다)"
+                        style="flex: 1; min-height: 80px;"></textarea>
+                </div>
+            </div>
+
+            <div class="btn-group">
+                <button class="primary-btn" id="searchBtn" onclick="startDiagnosis()">🔍 정밀 진단 시작</button>
+                <button class="secondary-btn" onclick="exportToFile(this)">💾 JSON</button>
+                <button class="secondary-btn" style="background:#0284c7;" onclick="exportToTXT()">📝 TXT</button>
+                <button class="secondary-btn" style="background:#991b1b;" onclick="exportToPDF(this)">📄 PDF</button>
+                <button class="secondary-btn" onclick="importFromDrive(this)">📂 열기</button>
+
+                <button class="secondary-btn" style="background:#6366f1;" onclick="quickSiteCheck()">🔍 현장 이력
+                    퀵뷰</button>
+                <button class="secondary-btn" style="background:#059669;" onclick="saveMD(this)">💾 MD 파일 저장</button>
+            </div>
+        </div>
+        <div id="resultArea" class="result-grid" style="padding:10px;">
+            <div style="display:flex;flex-direction:column;gap:25px;">
+                <div class="card">
+                    <div class="card-title">⚙️ System Diagram (AI Dynamic Flow)</div>
+                    <div class="flow-container" id="diagramBox"></div>
+                </div>
+                <div class="card" style="border-left:4px solid #ef4444;">
+                    <div class="card-title" style="color:#ef4444;">🚨 [1. 문제점]</div>
+                    <div class="analysis-text" id="problemBox" contenteditable="true"></div>
+                </div>
+
+                <div class="card" style="border-left:4px solid #f59e0b;">
+                    <div class="card-title" style="color:#f59e0b;">🔍 [2. 원인 분석]</div>
+                    <!-- 신규: 1차 원인 분석 결과 -->
+                    <div id="primaryFaultBox"
+                        style="margin-bottom:10px; padding:10px; background:rgba(239, 68, 68, 0.1); border-radius:6px; color:#fca5a5; font-weight:bold;">
+                    </div>
+                    <div class="analysis-text" id="causeBox" contenteditable="true"></div>
+                </div>
+
+                <div class="card" style="border-left:4px solid #10b981;">
+                    <div class="card-title" style="color:#10b981;">🛠️ [3. 엔지니어링 해결책]</div>
+                    <div class="analysis-text" id="solutionBox" contenteditable="true"></div>
+                </div>
+
+                <!-- 불량 원인(사내 DB) 컨테이너 삭제됨 -->
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:25px;">
+
+                <div class="card">
+                    <div class="card-title">🛠️ 6. Action Plan (조치 계획)</div>
+                    <table id="actionTable">
+                        <thead>
+                            <tr>
+                                <th>점검 부위</th>
+                                <th>예상 상태</th>
+                                <th>조치 방법</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+
+                <div class="card" style="border-top:4px solid var(--danger);">
+                    <div class="card-title" style="color:var(--danger)">⚖️ 7. Final Verdict (최종 판정)
+                    </div>
+
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;">
+                        <span style="font-size:0.9rem;font-weight:700;">Severity Level</span>
+                        <span id="severityBadge" class="status-badge" contenteditable="true"></span>
+                    </div>
+
+                    <div id="recommendationBox" class="analysis-text" contenteditable="true"
+                        style="border:1px dashed rgba(239, 68, 68, 0.3);">
+                    </div>
+                </div>
+
+                <div class="card" style="border-left:4px solid var(--accent);background:#164e63;">
+                    <div class="card-title" style="color:var(--accent)">📝 8. 현장 조치 및 검토 결과 (Feedback)</div>
+                    <div style="display:flex;flex-direction:column;gap:15px;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;">
+                            <label style="font-size:0.9rem;font-weight:bold;">✅ 상태 기록:</label>
+                            <div style="display:flex;gap:15px;color:white;font-weight:bold;">
+                                <label style="cursor:pointer;"><input type="checkbox" id="reviewCheck"> 검토 완료</label>
+                                <label style="cursor:pointer;"><input type="checkbox" id="actionCompleteCheck"> 수정(조치)
+                                    완료</label>
+                            </div>
+                        </div>
+                        <textarea id="finalActionInput"
+                            placeholder="조치 완료 후 실제 보강 내용을 기록하십시오. 차기 진단 시 '사내 실무 해답'으로 자동 변환됩니다."
+                            style="height:100px;background:#0f172a;color:white;border:1px solid var(--border);padding:12px;border-radius:8px;font-size:0.95rem;"></textarea>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+
+        <script>
+            let tacticalPhotos = [];
+
+            // 1. 카메라 버튼 누르고 사진 선택 시 미리보기 생성
+            function handleTacticalImage(input) {
+                if (!input.files || input.files.length === 0) return;
+                const previewBox = document.getElementById('tacticalImagePreview');
+
+                for (let file of input.files) {
+                    const reader = new FileReader();
+                    reader.onload = e => {
+                        const base64Data = e.target.result.split(',')[1];
+
+                        // 🚨 [전술 포인트] 사진 업로드 즉시 명칭(Label) 부여
+                        const photoName = prompt("이 사진의 명칭을 입력하십시오\n(예: SA토출부, RA덕트, 인버터설정 등)", `사진_${tacticalPhotos.length + 1}`);
+                        const finalName = photoName || `img_${tacticalPhotos.length + 1}`;
+
+                        tacticalPhotos.push({
+                            mime_type: file.type,
+                            data: base64Data,
+                            label: finalName // AI에게 전달될 이름
+                        });
+
+                        // 뱃지 표시 (이름이 보이도록 수정)
+                        const badge = document.createElement('span');
+                        badge.innerHTML = `📷 ${finalName}`;
+                        badge.style.cssText = "background: #06b6d4; color: #000; font-size: 0.75rem; font-weight: bold; padding: 2px 8px; border-radius: 12px; margin-right: 5px; box-shadow: 0 2px 4px rgba(0,0,0,0.5);";
+                        previewBox.appendChild(badge);
+                    };
+                    reader.readAsDataURL(file);
+                }
+                input.value = '';
+            }
+
+            async function sendInsightChat() {
+                const inputElement = document.getElementById('insightChatInput');
+                const modelSelect = document.getElementById('insightModelSelect');
+                const txt = inputElement.value.trim();
+
+                if (!txt && tacticalPhotos.length === 0) return;
+
+                const logBox = document.getElementById('insightChatLog');
+
+                // 🚨 [시각화] 채팅창에 소장님이 올린 사진을 직접 렌더링
+                let userDisplay = `<div>${txt}</div>`;
+                if (tacticalPhotos.length > 0) {
+                    userDisplay += '<div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; justify-content: flex-end;">';
+                    tacticalPhotos.forEach(p => {
+                        userDisplay += `<img src="data:${p.mime_type};base64,${p.data}" 
+                             style="max-width: 150px; max-height: 150px; border-radius: 8px; border: 2px solid var(--accent); cursor: pointer;" 
+                             onclick="window.open(this.src)">`;
+                    });
+                    userDisplay += '</div>';
+                }
+
+                logBox.innerHTML += `<div style="text-align: right; margin: 20px 0;"><span style="background: #334155; padding: 12px 18px; border-radius: 15px 15px 0 15px; display: inline-block; max-width: 85%;">${userDisplay}</span></div>`;
+
+                inputElement.value = '';
+                logBox.scrollTop = logBox.scrollHeight;
+
+                // 백엔드 전송 데이터 조립
+                const payload = {
+                    symptom: txt || "이미지 분석 보고 바람.",
+                    model: modelSelect.value,
+                    site: document.getElementById('siteInput').value || "Unknown",
+                    part: document.getElementById('partInput').value || "Unknown",
+                    attachments: tacticalPhotos
+                };
+
+                try {
+                    const res = await fetch('/tactical_chat', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    const data = await res.json();
+
+                    logBox.innerHTML += `<div class="ai-reply">${data.reply.replace(/\n/g, '<br>')}</div>`;
+                    if (window.MathJax) MathJax.typesetPromise();
+                    logBox.scrollTop = logBox.scrollHeight;
+                } catch (e) {
+                    logBox.innerHTML += `<div style="color: var(--danger);">❌ 엔진 통신 에러</div>`;
+                } finally {
+                    tinputElement.value = ''; // 텍스트 입력창만 비움
+                }
+            }
+
+            document.addEventListener('DOMContentLoaded', () => {
+                // 이동시킬 모달창 본체와 손잡이(헤더) 지정
+                const modalContent = document.querySelector('#insightChatModal .modal-content');
+                const header = modalContent.querySelector('.card-title'); // '💡 전략 지휘 통제소' 부분을 손잡이로 지정
+
+                let isDragging = false;
+                let startX, startY, initialLeft, initialTop;
+
+                // 마우스를 올리면 잡을 수 있다는 표시(손바닥 모양) 적용
+                header.style.cursor = 'grab';
+                header.style.userSelect = 'none'; // 드래그 중 텍스트가 블록 지정되는 현상 방지
+
+                header.addEventListener('mousedown', (e) => {
+                    isDragging = true;
+                    header.style.cursor = 'grabbing'; // 꽉 쥔 손바닥 모양으로 변경
+
+                    // CSS에 묶여있던 중앙 정렬을 풀고, 절대 좌표(Absolute) 제어권 획득
+                    if (modalContent.style.position !== 'absolute') {
+                        const rect = modalContent.getBoundingClientRect();
+                        modalContent.style.position = 'absolute';
+                        modalContent.style.left = rect.left + 'px';
+                        modalContent.style.top = rect.top + 'px';
+                        modalContent.style.margin = '0'; // 기존 중앙 정렬용 margin 무효화
+
+                        // 모달을 담고 있는 바깥쪽 오버레이 속성 변경 (스크롤 문제 방지)
+                        const overlay = document.getElementById('insightChatModal');
+                        overlay.style.alignItems = 'flex-start';
+                        overlay.style.justifyContent = 'flex-start';
+                    }
+
+                    // 마우스 클릭 순간의 초기 좌표 저장
+                    startX = e.clientX;
+                    startY = e.clientY;
+                    initialLeft = parseFloat(modalContent.style.left) || 0;
+                    initialTop = parseFloat(modalContent.style.top) || 0;
+                });
+
+                // 마우스를 움직일 때 모달창이 따라오도록 좌표 계산
+                document.addEventListener('mousemove', (e) => {
+                    if (!isDragging) return;
+                    const dx = e.clientX - startX;
+                    const dy = e.clientY - startY;
+                    modalContent.style.left = (initialLeft + dx) + 'px';
+                    modalContent.style.top = (initialTop + dy) + 'px';
+                });
+
+                // 마우스 버튼을 떼면 드래그 종료
+                document.addEventListener('mouseup', () => {
+                    if (isDragging) {
+                        isDragging = false;
+                        header.style.cursor = 'grab';
+                    }
+                });
+            });
+
+            let myChart = null, currentDiagnosisResult = null, loadedAttachments = [];
+
+            // [1] 일반 컨테이너용 포맷터
+            const formatNormalText = (txt) => {
+                if (!txt) return "";
+                const mathBlocks = [];
+                let tempTxt = String(txt);
+
+                // 수식 캡슐화 (데이터 보호)
+                tempTxt = tempTxt.replace(/\$\$([\s\S]*?)\$\$/g, function (match) {
+                    mathBlocks.push(match);
+                    return `___MATH_TOKEN_${mathBlocks.length - 1}___`;
+                });
+                tempTxt = tempTxt.replace(/\$([\s\S]*?)\$/g, function (match) {
+                    mathBlocks.push(match);
+                    return `___MATH_TOKEN_${mathBlocks.length - 1}___`;
+                });
+
+                let htmlLines = tempTxt.split('\n').map(line => {
+                    let trimmed = line.trim();
+                    if (!trimmed) return '<div style="height: 10px;"></div>';
+
+                    if (/^(?:\d+|[A-Z])\./.test(trimmed)) {
+                        const isCritical = trimmed.includes('★★★★★');
+                        const color = isCritical ? '#fca5a5' : '#e2e8f0';
+                        const border = isCritical ? 'rgba(252, 165, 165, 0.2)' : 'rgba(255,255,255,0.05)';
+                        return `<div style="padding-left: 1.4em; text-indent: -1.4em; margin-top: 20px; margin-bottom: 8px; font-weight: 700; color: ${color}; border-bottom: 1px solid ${border}; padding-bottom: 5px;">${trimmed}</div>`;
+                    } else if (trimmed.startsWith('➤') || trimmed.startsWith('-')) {
+                        return `<div style="padding-left: 2.8em; text-indent: -1.4em; margin-bottom: 6px; line-height: 1.6; color: #cbd5e1;">${trimmed}</div>`;
+                    } else {
+                        return `<div style="padding-left: 1.4em; margin-bottom: 6px; line-height: 1.6;">${trimmed}</div>`;
+                    }
+                }).join('');
+
+                // 🚨 [핵심 교체] 수식 복원 시, $$를 버리고 인라인 전용 기호인 \( \) 로 강제 치환
+                return htmlLines.replace(/___MATH_TOKEN_(\d+)___/g, function (match, i) {
+                    const rawMath = mathBlocks[i];
+                    const safeAttr = rawMath.replace(/"/g, '&quot;').replace(/\n/g, ' ');
+
+                    // 원본 기호($$, $)를 싹 지우고 순수 수식만 추출
+                    const pureMath = rawMath.replace(/\$\$/g, '').replace(/\$/g, '').trim();
+
+                    // 강제로 \( 와 \) 로 감싸고, 양옆에 한 칸씩 물리적 공백을 줍니다.
+                    return ` <span class="math-wrapper" data-math="${safeAttr}">\\( ${pureMath} \\)</span> `;
+                });
+            };
+
+            // [2] 최종 판정 컨테이너용 포맷터
+            const formatVerdictText = (txt) => {
+                if (!txt) return "";
+                const mathBlocks = [];
+                let tempTxt = String(txt).replace(/\\n/g, '\n').replace(/","/g, '\n').replace(/", "/g, '\n');
+
+                tempTxt = tempTxt.replace(/\$\$([\s\S]*?)\$\$/g, function (match) {
+                    mathBlocks.push(match);
+                    return `___MATH_TOKEN_${mathBlocks.length - 1}___`;
+                });
+                tempTxt = tempTxt.replace(/\$([\s\S]*?)\$/g, function (match) {
+                    mathBlocks.push(match);
+                    return `___MATH_TOKEN_${mathBlocks.length - 1}___`;
+                });
+
+                tempTxt = tempTxt.replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank" style="color:#38bdf8; text-decoration:underline; font-weight:bold;">$1</a>');
+
+                let htmlLines = tempTxt.split('\n').map(line => {
+                    let trimmed = line.trim();
+                    if (!trimmed || trimmed === '-') return '<div style="height: 10px;"></div>';
+
+                    if (/^\[.*?\]/.test(trimmed)) {
+                        return `<div style="margin-top: 20px; margin-bottom: 10px; font-weight: bold; color: var(--accent); font-size: 1.05rem;">${trimmed}</div>`;
+                    } else if (/^(?:\d+|[A-Z])\./.test(trimmed)) {
+                        return `<div style="margin-top: 20px; font-weight: bold; font-size: 1.05rem; margin-bottom: 8px; color: #e2e8f0;">${trimmed}</div>`;
+                    } else if (trimmed.startsWith('➤') || trimmed.startsWith('-') || trimmed.startsWith('🔗') || /^\d+\.\s*\(/.test(trimmed)) {
+                        const bulletText = trimmed.replace(/^\s*\d+\.\s*\(/, '➤ (');
+                        return `<div style="padding-left: 2.8em; text-indent: -1.4em; margin-bottom: 6px; line-height: 1.6; color: #cbd5e1;">${bulletText}</div>`;
+                    } else {
+                        return `<div style="padding-left: 1.4em; margin-bottom: 6px; line-height: 1.6;">${trimmed}</div>`;
+                    }
+                }).join('');
+
+                // 🚨 [핵심 교체] 동일하게 인라인 전용 기호 치환 적용
+                return htmlLines.replace(/___MATH_TOKEN_(\d+)___/g, function (match, i) {
+                    const rawMath = mathBlocks[i];
+                    const safeAttr = rawMath.replace(/"/g, '&quot;').replace(/\n/g, ' ');
+                    const pureMath = rawMath.replace(/\$\$/g, '').replace(/\$/g, '').trim();
+                    return ` <span class="math-wrapper" data-math="${safeAttr}">\\( ${pureMath} \\)</span> `;
+                });
+            };
+
+            async function refreshKnowledge(event) {
+                const btn = event.target;
+                const originalText = btn.innerText;
+                btn.innerText = "⏳ 동기화 중...";
+                btn.disabled = true;
+                try {
+                    // 🚨 8080이 아니라 8082 포트(search_api.py)를 정확히 타격하도록 수정
+                    const res = await fetch('http://127.0.0.1:8082/refresh_kb', { method: 'POST' });
+                    const json = await res.json();
+                    if (json.status === 'success') {
+                        alert("✅ 드라이브 신규 데이터(매뉴얼/사례 등) 반영 완료!");
+                    } else {
+                        alert("❌ 동기화 실패: " + json.error);
+                    }
+                } catch (e) {
+                    alert("❌ 검색 엔진(8082 포트)이 켜져 있지 않습니다.\n먼저 '사내 기록' 버튼을 눌러 엔진을 깨워주세요.");
+                } finally {
+                    btn.innerText = originalText;
+                    btn.disabled = false;
+                }
+            }
+
+            // 🚨 [신규] 전술 터미널(mob.html) 개방 함수
+            function openTacticalOS() {
+                // 8081 포트 등 mob.html이 구동되는 경로를 지정합니다. 
+                // 로컬 환경이라면 동일 호스트의 다른 포트 또는 경로를 타격합니다.
+                const tacticalUrl = `mob.html`;
+
+                // 현장에서 노트북 옆에 띄워두고 티키타카 하기 좋은 사이즈로 팝업 개방
+                const win = window.open(tacticalUrl, 'tactical_os', 'width=450,height=850,menubar=no,toolbar=no,location=no,status=no');
+
+                if (!win) {
+                    alert("⚠️ 팝업이 차단되었습니다. 브라우저 설정에서 팝업을 허용해 주세요.");
+                }
+            }
+
+            function resetForm() {
+                if (confirm("초기화하시겠습니까?")) {
+                    try {
+                        // 1. 입력 폼 초기화
+                        document.getElementById('modelInput').value = '';
+                        document.getElementById('partInput').value = '';
+                        document.getElementById('siteInput').value = '';
+                        if (document.getElementById('keywordInput')) document.getElementById('keywordInput').value = '';
+                        document.getElementById('symptomInput').value = '';
+                        document.getElementById('fileUpload').value = '';
+                        document.getElementById('fileStatus').innerHTML = '* 도면/열화상 PDF 분석 지원';
+
+                        document.getElementById('reviewCheck').checked = false;
+                        document.getElementById('actionCompleteCheck').checked = false;
+                        document.getElementById('finalActionInput').value = '';
+
+                        // 2. 데이터 및 차트 객체 완전 해제 (에러 방어)
+                        currentDiagnosisResult = null;
+                        loadedAttachments = [];
+                        if (myChart) {
+                            try { myChart.destroy(); } catch (e) { }
+                            myChart = null; // 인스턴스 완벽 삭제
+                        }
+
+                        // 3. UI 레이아웃 물리적 숨김 처리 (빈 공간 제거)
+                        const resultArea = document.getElementById('resultArea');
+                        resultArea.classList.remove('active');
+
+                        // 페이드아웃 효과(0.3초) 대기 후 DOM 레이아웃 공간 삭제 및 내부 텍스트 청소
+                        setTimeout(() => {
+                            resultArea.style.display = 'none';
+                            document.getElementById('problemBox').innerHTML = '';
+                            document.getElementById('causeBox').innerHTML = '';
+                            document.getElementById('solutionBox').innerHTML = '';
+                            if (document.getElementById('manualOverviewBox')) document.getElementById('manualOverviewBox').innerHTML = '';
+                            if (document.getElementById('caseOverviewBox')) document.getElementById('caseOverviewBox').innerHTML = '';
+                            if (document.getElementById('analysisOverviewBox')) document.getElementById('analysisOverviewBox').innerHTML = '';
+                            document.getElementById('recommendationBox').innerHTML = '';
+                            document.querySelector('#actionTable tbody').innerHTML = '';
+                            if (document.getElementById('diagramBox')) document.getElementById('diagramBox').innerHTML = '';
+                        }, 300);
+
+                    } catch (e) {
+                        console.error("초기화 에러:", e);
+                    }
+                }
+            }
+
+            function updateFileList() {
+                const input = document.getElementById('fileUpload');
+                if (input.files.length > 0) {
+                    let names = Array.from(input.files).map(f => `📄 ${f.name}`).join('<br>');
+                    document.getElementById('fileStatus').innerHTML = `<span style="color:var(--success);font-weight:bold;">✅ ${input.files.length}개 파일 로드됨</span><br><small>${names}</small>`;
+                    loadedAttachments = [];
+                }
+            }
+
+            function getFileNameBase() {
+                const site = document.getElementById('siteInput').value.trim() || "Unknown",
+                    model = document.getElementById('modelInput').value.replace(/[^a-zA-Z0-9가-힣-]/g, '') || "Model",
+                    part = document.getElementById('partInput').value.replace(/[^a-zA-Z0-9가-힣-]/g, '') || "Part";
+                return `#${model}-#${part}-${site}-${new Date().toISOString().slice(0, 10)}`;
+            }
+
+            async function startDiagnosis() {
+                const model = document.getElementById('modelInput').value;
+                const part = document.getElementById('partInput').value;
+                const symptom = document.getElementById('symptomInput').value;
+                const ai_model = document.getElementById('aiModelInput').value;
+
+                if (!symptom) return alert("증상 내용을 입력해주세요.");
+
+                const btn = document.getElementById('searchBtn');
+                const loading = document.getElementById('loading');
+                btn.disabled = true;
+                loading.style.display = 'flex';
+
+                try {
+                    // 🌟 [추가] 업로드된 파일 읽어서 Base64로 변환
+                    const fileInput = document.getElementById('fileUpload');
+                    const files = fileInput.files;
+                    const readFileAsBase64 = (file) => {
+                        return new Promise((resolve) => {
+                            const reader = new FileReader();
+                            reader.onload = () => resolve({
+                                mime_type: file.type,
+                                data: reader.result.split(',')[1]
+                            });
+                            reader.readAsDataURL(file);
+                        });
+                    };
+                    const attachments = await Promise.all(Array.from(files).map(f => readFileAsBase64(f)));
+
+                    const combined_model = part ? `${model} (${part})` : model;
+                    const response = await fetch('/diagnose', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        // 🌟 [수정] attachments(사진 데이터)를 페이로드에 포함하여 전송
+                        body: JSON.stringify({ model: combined_model, symptom, ai_model, part, attachments })
+                    });
+
+                    const res = await response.json();
+                    if (res.status === 'success') {
+                        currentDiagnosisResult = res.data;
+                        renderResult(res.data);
+                    } else alert("진단 실패: " + res.error);
+                } catch (error) { alert("서버 연결 에러: " + error.message); }
+                finally { btn.disabled = false; loading.style.display = 'none'; }
+            }
+
+            function renderResult(data) {
+                // 🚨 UI 레이아웃 물리적 복구 및 페이드인 애니메이션
+                const resultArea = document.getElementById('resultArea');
+                resultArea.style.display = 'grid';
+                setTimeout(() => {
+                    resultArea.classList.add('active');
+                }, 10); // 브라우저 렌더링 타이밍 보장
+
+                // 백엔드 hv.py에서 보낸 구조화된 객체(web_cause)를 직접 매핑 (과거 JSON 포맷 호환성 포함)
+                const wc = data.web_cause || {};
+                // 백엔드에서 온 \n 데이터를 그대로 넣어도 pre-wrap 덕분에 줄바꿈이 유지됩니다.
+                document.getElementById('problemBox').innerText = wc.problem || data.problem || "";
+                document.getElementById('causeBox').innerText = wc.cause || data.cause || "";
+                document.getElementById('solutionBox').innerText = wc.solution || data.solution || "";
+
+                // 적용 시 호출부 확인
+                document.getElementById('problemBox').innerHTML = formatNormalText(wc.problem);
+                document.getElementById('causeBox').innerHTML = formatNormalText(wc.cause);
+                document.getElementById('solutionBox').innerHTML = formatNormalText(wc.solution);
+
+                // [신규 아키텍처 지원] 분리된 기술 표준 및 유사 사례 렌더링 추가
+                if (document.getElementById('manualOverviewBox')) {
+                    document.getElementById('manualOverviewBox').innerHTML = formatVerdictText(data.manual_overview);
+                }
+                if (document.getElementById('caseOverviewBox')) {
+                    document.getElementById('caseOverviewBox').innerHTML = formatVerdictText(data.case_overview);
+                }
+                if (document.getElementById('analysisOverviewBox')) {
+                    document.getElementById('analysisOverviewBox').innerHTML = formatVerdictText(data.analysis_overview);
+                }
+
+                // [프론트엔드 최후의 방어막] AI가 노드 데이터를 빼먹어도 절대 죽지 않음
+                const sd = data.schematic_data;
+                if (sd && sd.node1 && sd.node2 && sd.node3 && sd.node4) {
+                    document.getElementById('diagramBox').innerHTML = `
+                    <div class="flow-node ${sd.node1.state || 'danger'}">${sd.node1.title}<br><small>${sd.node1.status}</small></div>
+                    <div class="flow-arrow">➔</div>
+                    <div class="flow-node ${sd.node2.state || 'warning'}">${sd.node2.title}<br><small>${sd.node2.status}</small></div>
+                    <div class="flow-arrow">➔</div>
+                    <div class="flow-node ${sd.node3.state || 'success'}">${sd.node3.title}<br><small>${sd.node3.status}</small></div>
+                    <div class="flow-arrow">➔</div>
+                    <div class="flow-node ${sd.node4.state || 'success'}">${sd.node4.title}<br><small>${sd.node4.status}</small></div>
+                `;
+                } else {
+                    // 다이어그램 데이터가 깨졌을 경우, 에러를 뿜지 않고 부드럽게 안내 문구 출력
+                    document.getElementById('diagramBox').innerHTML = `
+                    <div style="color:var(--warning); padding:15px; font-size:0.9rem; border:1px dashed var(--warning); border-radius:6px; width:100%; text-align:center;">
+                        ⚠️ AI 연산 중 다이어그램 구성 요소가 일부 누락되었습니다. 하단의 상세 텍스트 분석을 참조하십시오.
+                    </div>`;
+                }
+
+                document.getElementById('primaryFaultBox').innerHTML = `<strong>[${data.primary_fault}]</strong> (확률: ${data.probability})`;
+
+                const tbody = document.querySelector('#actionTable tbody');
+                tbody.innerHTML = '';
+                if (data.check_points) {
+                    data.check_points.forEach(cp => {
+                        tbody.innerHTML += `<tr><td>${cp.part}</td><td>${cp.status}</td><td>${cp.action}</td></tr>`;
+                    });
+                }
+                let fv = data.final_verdict || {};
+                if (typeof fv === 'string') {
+                    fv = { severity: "CRITICAL", recommendation: fv };
+                }
+                let sevText = fv.severity || data.severity || "CRITICAL";
+                document.getElementById('severityBadge').innerText = sevText;
+
+                let recText = "";
+                if (fv.short_term || fv.long_term) {
+                    if (fv.short_term) recText += "1. 즉시 조치\n" + fv.short_term + "\n\n";
+                    if (fv.long_term) recText += "2. 예방 보전\n" + fv.long_term;
+                } else {
+                    recText = fv.recommendation || data.recommendation || fv.action_plan;
+                }
+
+                document.getElementById('recommendationBox').innerHTML = formatVerdictText(recText || "조치 방안 누락");
+
+                // renderResult 함수 맨 마지막에 추가
+                if (window.MathJax) {
+                    setTimeout(() => {
+                        MathJax.typesetPromise().then(() => {
+                            console.log("✅ 수식 엔진 재점화 완료");
+                        }).catch((err) => console.log("❌ 수식 렌더링 실패:", err));
+                    }, 100); // DOM 안착을 위한 미세 대기
+                }
+            }
+
+            // 🚨 [핵심: 절대 파손 방어 수식 역캡처] MathJax DOM 변형 스캔에 의존하지 않고, 데이터 태그에 숨겨둔 원본 라텍스를 강제 소환!
+            function extractSafeText(boxId, rawFallback) {
+                const box = document.getElementById(boxId);
+                if (!box) return rawFallback || "";
+
+                // 복원용 클론 노드 (원본 UI 훼손 방지)
+                const clone = box.cloneNode(true);
+
+                // 엔진 렌더링 전 심어두었던 고유 백업 스팬(math-wrapper) 검색
+                const mathWrappers = clone.querySelectorAll('.math-wrapper');
+
+                if (mathWrappers.length > 0) {
+                    mathWrappers.forEach(wrapper => {
+                        const originalMath = wrapper.getAttribute('data-math');
+                        if (originalMath) {
+                            // 복잡하게 꼬인 mjx-container들을 모조리 무시하고 우리가 숨겨둔 순정 코드로 즉시 교체
+                            const textNode = document.createTextNode(originalMath);
+                            wrapper.parentNode.replaceChild(textNode, wrapper);
+                        }
+                    });
+                } else {
+                    // 완전히 외부에서 붙여넣은 텍스트라 wrapper가 없다면,
+                    // 이전에 MathJax fallback이 작동했던 것처럼 안전하게 text만 가져옵니다.
+                }
+
+                // 레이아웃 기반 줄바꿈 보존을 위해 보이지 않게 부착 후 textContent 및 innerText 추출
+                const tempDiv = document.createElement('div');
+                tempDiv.style.position = 'absolute';
+                tempDiv.style.left = '-9999px';
+                tempDiv.style.top = '-9999px';
+                tempDiv.style.visibility = 'visible'; // 화면엔 존재하나 보이지 않게 처리하여 텍스트 렌더링 엔진 가동
+                tempDiv.style.opacity = '0.001';
+                tempDiv.style.width = box.offsetWidth + 'px';
+                tempDiv.appendChild(clone);
+                document.body.appendChild(tempDiv);
+
+                // innerText는 DOM 요소에 새겨진 \ 와 {} 를 완벽하게 텍스트로 보존합니다
+                let extractedText = clone.innerText || clone.textContent;
+                document.body.removeChild(tempDiv);
+
+                return extractedText.trim();
+            }
+
+            // 1. JSON 저장용 (UI 데이터 역캡처 포함)
+            async function exportToFile(btn) {
+                if (!currentDiagnosisResult) return alert("저장할 데이터가 없습니다.");
+
+                // [핵심: UI 데이터 역캡처] 수식 파손 방어용 전용 추출기 적용
+                if (!currentDiagnosisResult.web_cause) currentDiagnosisResult.web_cause = {};
+                currentDiagnosisResult.web_cause.problem = extractSafeText('problemBox', currentDiagnosisResult.web_cause.problem);
+                currentDiagnosisResult.web_cause.cause = extractSafeText('causeBox', currentDiagnosisResult.web_cause.cause);
+                currentDiagnosisResult.web_cause.solution = extractSafeText('solutionBox', currentDiagnosisResult.web_cause.solution);
+
+                if (!currentDiagnosisResult.final_verdict) currentDiagnosisResult.final_verdict = {};
+                currentDiagnosisResult.final_verdict.severity = document.getElementById('severityBadge').innerText;
+                currentDiagnosisResult.final_verdict.recommendation = extractSafeText('recommendationBox', currentDiagnosisResult.final_verdict.recommendation || currentDiagnosisResult.final_verdict.action_plan);
+
+                // 조치 계획 테이블 캡처
+                const rows = document.querySelectorAll('#actionTable tbody tr');
+                if (rows.length > 0) {
+                    currentDiagnosisResult.check_points = Array.from(rows).map(row => ({
+                        part: row.cells[0].innerText,
+                        status: row.cells[1].innerText,
+                        action: row.cells[2].innerText
+                    }));
+                }
+
+                const dataObj = {
+                    meta: {
+                        model: document.getElementById('modelInput').value,
+                        part: document.getElementById('partInput').value,
+                        site: document.getElementById('siteInput').value,
+                        symptom: document.getElementById('symptomInput').value,
+                        reviewed: document.getElementById('reviewCheck').checked,
+                        actionCompleted: document.getElementById('actionCompleteCheck').checked,
+                        actualAction: document.getElementById('finalActionInput').value
+                    },
+                    data: currentDiagnosisResult,
+                    attachments: loadedAttachments
+                };
+
+                try {
+                    const res = await fetch('/save_file', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ filename: getFileNameBase() + ".json", content: dataObj })
+                    });
+                    const result = await res.json();
+                    if (result.status === 'success') alert("✅ JSON 데이터 저장 완료!");
+                } catch (e) { alert("❌ 저장 실패: " + e.message); }
+            }
+
+            async function saveMD(btn) {
+                if (!currentDiagnosisResult) return alert("저장할 데이터가 없습니다.");
+                const orig = btn.innerText;
+                btn.innerText = "⏳ MD 저장 중...";
+
+                // 🚨 [교정] 문제점, 원인, 해결책 3종 세트를 모두 추출합니다.
+                const problem = extractSafeText('problemBox', currentDiagnosisResult?.web_cause?.problem);
+                const cause = extractSafeText('causeBox', currentDiagnosisResult?.web_cause?.cause);
+                const solution = extractSafeText('solutionBox', currentDiagnosisResult?.web_cause?.solution);
+                const recommendation = extractSafeText('recommendationBox', currentDiagnosisResult?.final_verdict?.recommendation);
+
+                const dataObj = {
+                    meta: {
+                        model: document.getElementById('modelInput').value,
+                        part: document.getElementById('partInput').value,
+                        site: document.getElementById('siteInput').value,
+                        symptom: document.getElementById('symptomInput').value,
+                        actualAction: document.getElementById('finalActionInput').value // 8번 피드백
+                    },
+                    data: {
+                        primary_fault: currentDiagnosisResult.primary_fault,
+                        probability: currentDiagnosisResult.probability,
+                        // 🚨 [교정] 3가지 분석 내용을 객체로 묶어서 보냅니다.
+                        web_cause: { problem, cause, solution },
+                        final_verdict: {
+                            severity: document.getElementById('severityBadge').innerText,
+                            recommendation: recommendation
+                        }
+                    },
+                    filename: getFileNameBase() + ".md"
+                };
+
+                try {
+                    const res = await fetch('/save_md', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(dataObj)
+                    });
+                    const result = await res.json();
+                    if (result.status === 'success') {
+                        alert("✅ MD 파일이 옵시디언 보관소(savemd/daon)에 저장되었습니다!");
+                    } else {
+                        alert("❌ 저장 실패: " + result.error);
+                    }
+                } catch (e) {
+                    alert("❌ 서버 통신 에러: " + e.message);
+                } finally {
+                    btn.innerText = orig;
+                }
+            }
+
+
+            // 🚨 [신규] 순수 텍스트(TXT) 추출 함수
+            function exportToTXT() {
+                if (!currentDiagnosisResult) return alert("저장할 리포트가 없습니다.");
+
+                // [1] 화면에 있는 최신 데이터 역캡처 (사용자가 수정한 내용 포함, 수식은 원본 $$ 기호로 추출)
+                const site = document.getElementById('siteInput').value || "-";
+                const model = document.getElementById('modelInput').value || "-";
+                const part = document.getElementById('partInput').value || "-";
+                const symptom = document.getElementById('symptomInput').value || "-";
+
+                const problemRaw = extractSafeText('problemBox', currentDiagnosisResult?.web_cause?.problem);
+                const causeRaw = extractSafeText('causeBox', currentDiagnosisResult?.web_cause?.cause);
+                const solutionRaw = extractSafeText('solutionBox', currentDiagnosisResult?.web_cause?.solution);
+
+                // [2] 메모장용 텍스트 포맷 조립
+                const txtContent = `=========================================
+DAON SYSTEM | 현장 고장 분석 리포트
+=========================================
+- 현장명   : ${site}
+- 설비/부위 : ${model} / ${part}
+- 분석일자 : ${new Date().toLocaleDateString()}
+- 증상요약 : ${symptom}
+
+-----------------------------------------
+[1. 현상 분석 및 문제점]
+${problemRaw}
+
+-----------------------------------------
+[2. 물리적 원인 분석 (Cause)]
+${causeRaw}
+
+-----------------------------------------
+[3. 엔지니어링 해결책 (Solution)]
+${solutionRaw}
+=========================================`;
+
+                // [3] 브라우저 자체 기능으로 TXT 파일 즉시 다운로드
+                const blob = new Blob([txtContent], { type: 'text/plain;charset=utf-8' });
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(blob);
+                link.download = getFileNameBase() + '.txt';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            }
+
+
+            // 2. PDF 출력용 (수식 보호 및 공식 리포트 포맷)
+            // HV.html 내 exportToPDF 함수 교체 (최종 보정)
+            // 2. PDF 출력용 (수식 보호 및 공식 리포트 포맷 - html2pdf 방식 완벽 원복)
+            // 2. PDF 출력용 (수식 보호 및 공식 리포트 포맷)
+            async function exportToPDF(btn) {
+                if (!currentDiagnosisResult) return alert("출력할 리포트가 없습니다.");
+
+                const orig = btn.innerHTML;
+                btn.innerHTML = "⏳ 리포트 렌더링 및 드라이브 저장 중...";
+
+                // [도화지 설정] 너비 794px(A4) 고정 및 패딩 50px
+                const reportDiv = document.createElement('div');
+                reportDiv.style.cssText = "width: 794px; padding: 50px; box-sizing: border-box; background: white; color: #1e293b; font-family: 'Pretendard', sans-serif; text-align: left;";
+
+                // 🚨 [핵심 시공] PDF 전용 들여쓰기/내어쓰기 포맷터
+                const formatPDFText = (txt) => {
+                    if (!txt) return "";
+                    return String(txt).split('\n').map(line => {
+                        let trimmed = line.trim();
+                        if (!trimmed) return '<div style="height: 6px;"></div>';
+
+                        // 수식 겹침을 막기 위한 기본 행간(2.0) 및 폰트 설정
+                        const baseStyle = "word-break: keep-all !important; overflow-wrap: break-word; line-height: 2.0; font-size: 14px; margin-bottom: 4px;";
+
+                        // [1단계] 대분류 (1. 2. A. B.)
+                        if (/^(?:\d+|[A-Z])\./.test(trimmed)) {
+                            const color = trimmed.includes('★★★★★') ? '#dc2626' : '#1e293b';
+                            // 번호는 기준선에 위치 (padding-left: 18px, 첫줄 당기기 -18px)
+                            return `<div style="${baseStyle} font-weight: 700; margin-top: 16px; color: ${color}; padding-left: 18px; text-indent: -18px;">${trimmed}</div>`;
+                        }
+                        // [2단계] 글머리 기호 (➤, ▶, -)
+                        else if (/^[➤▶-]/.test(trimmed)) {
+                            // 🚨 번호보다 한 단계 우측으로 깊게 진입 (padding-left: 46px), 첫 줄만 기호 길이만큼 당김(-18px)
+                            return `<div style="${baseStyle} color: #334155; padding-left: 46px; text-indent: -18px;">${trimmed}</div>`;
+                        }
+                        // 일반 텍스트
+                        else {
+                            return `<div style="${baseStyle} padding-left: 18px;">${trimmed}</div>`;
+                        }
+                    }).join('');
+                };
+
+                // 화면에서 추출한 안전한 텍스트(수식 보존)를 PDF 포맷터에 통과시킴
+                const problemRaw = formatPDFText(extractSafeText('problemBox', currentDiagnosisResult?.web_cause?.problem));
+                const causeRaw = formatPDFText(extractSafeText('causeBox', currentDiagnosisResult?.web_cause?.cause));
+                const solutionRaw = formatPDFText(extractSafeText('solutionBox', currentDiagnosisResult?.web_cause?.solution));
+
+                const siteName = document.getElementById('siteInput').value.trim() || "Unknown";
+
+                reportDiv.innerHTML = `
+                    <div style="border-bottom: 3px solid #1e293b; padding-bottom: 10px; margin-bottom: 25px; display: flex; justify-content: space-between; align-items: flex-end;">
+                        <h1 style="margin: 0; color: #1e293b; font-size: 26px; font-weight: 900;">현장 고장 분석 리포트</h1>
+                        <span style="font-weight: bold; color: #64748b;">DAON SYSTEM</span>
+                    </div>
+
+                    <table style="width: 100%; table-layout: fixed; border-collapse: collapse; margin-bottom: 30px; font-size: 13px; border: 1px solid #cbd5e1;">
+                        <tr>
+                            <td style="background: #f8fafc; border: 1px solid #cbd5e1; padding: 10px; font-weight: 700; width: 15%; text-align: center;">현장명</td>
+                            <td style="border: 1px solid #cbd5e1; padding: 10px; font-weight: 700; width: 35%;">${siteName}</td>
+                            <td style="background: #f8fafc; border: 1px solid #cbd5e1; padding: 10px; font-weight: 700; width: 15%; text-align: center;">분석 일자</td>
+                            <td style="border: 1px solid #cbd5e1; padding: 10px; width: 35%;">${new Date().toLocaleDateString()}</td>
+                        </tr>
+                        <tr>
+                            <td style="background: #f8fafc; border: 1px solid #cbd5e1; padding: 10px; font-weight: 700; text-align: center;">설비 모델</td>
+                            <td style="border: 1px solid #cbd5e1; padding: 10px; font-weight: 700;">${document.getElementById('modelInput').value}</td>
+                            <td style="background: #f8fafc; border: 1px solid #cbd5e1; padding: 10px; font-weight: 700; text-align: center;">점검 부위</td>
+                            <td style="border: 1px solid #cbd5e1; padding: 10px; font-weight: 700;">${document.getElementById('partInput').value}</td>
+                        </tr>
+                    </table>
+
+                    <h2 style="font-size: 18px; font-weight: 800; border-left: 5px solid #0ea5e9; padding-left: 12px; margin-bottom: 15px;">1. 현상 분석 및 문제점</h2>
+                    <div>${problemRaw}</div>
+
+                    <h2 style="font-size: 18px; font-weight: 800; border-left: 5px solid #b91c1c; padding-left: 12px; margin-bottom: 15px;">2. 물리적 원인 분석 (Cause)</h2>
+                    <div>${causeRaw}</div>
+
+                    <h2 style="font-size: 18px; font-weight: 800; border-left: 5px solid #059669; padding-left: 12px; margin-bottom: 15px;">3. 엔지니어링 해결책 (Solution)</h2>
+                    <div>${solutionRaw}</div>
+                    
+                    <div style="margin-top: 50px; text-align: right; color: #94a3b8; font-size: 12px;">
+                        본 리포트는 DAON Smart Diagnostic System AI 엔진에 의해 자동 생성되었습니다.
+                    </div>
+                `;
+
+                const wrapper = document.createElement('div');
+                wrapper.style.cssText = "position: absolute; left: -9999px; top: 0;";
+                wrapper.appendChild(reportDiv);
+                document.body.appendChild(wrapper);
+
+                try {
+                    // 수식 렌더링
+                    if (window.MathJax) {
+                        await MathJax.typesetPromise([reportDiv]);
+                        await new Promise(r => setTimeout(r, 800));
+                    }
+
+                    // PDF 캡처 설정 (좌우 여백 0 강제 - 우측 잘림 방지용)
+                    const opt = {
+                        margin: [15, 0, 15, 0],
+                        filename: getFileNameBase() + '.pdf',
+                        image: { type: 'jpeg', quality: 1.0 },
+                        html2canvas: { scale: 2, useCORS: true, logging: false },
+                        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+                    };
+
+                    const pdfBlob = await html2pdf().set(opt).from(reportDiv).output('blob');
+
+                    // Base64 변환 후 백엔드로 자동 저장 요청
+                    const base64data = await new Promise((resolve) => {
+                        const reader = new FileReader();
+                        reader.onloadend = () => resolve(reader.result.split(',')[1]);
+                        reader.readAsDataURL(pdfBlob);
+                    });
+
+                    await fetch('/save_pdf', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            filename: getFileNameBase() + ".pdf",
+                            pdf_data: base64data,
+                            site: siteName
+                        })
+                    });
+
+                    // 새 창에 PDF 표시
+                    const blobUrl = URL.createObjectURL(pdfBlob);
+                    window.open(blobUrl, '_blank');
+
+                    btn.innerHTML = "✅ 저장 및 출력 완료!";
+                } catch (e) {
+                    alert("❌ PDF 에러: " + e.message);
+                } finally {
+                    document.body.removeChild(wrapper);
+                    setTimeout(() => { btn.innerHTML = orig; }, 3000);
+                }
+            }
+
+            async function importFromDrive(btn) {
+                const res = await fetch('/load_file', { method: 'POST', body: JSON.stringify({}) }); const json = await res.json();
+                if (json.status === 'success') {
+                    const obj = json.data; document.getElementById('modelInput').value = obj.meta.model || ""; document.getElementById('partInput').value = obj.meta.part || ""; document.getElementById('siteInput').value = obj.meta.site || ""; document.getElementById('symptomInput').value = obj.meta.symptom || "";
+                    document.getElementById('reviewCheck').checked = obj.meta.reviewed || false; document.getElementById('actionCompleteCheck').checked = obj.meta.actionCompleted || false; document.getElementById('finalActionInput').value = obj.meta.actualAction || "";
+                    loadedAttachments = obj.attachments || [];
+                    if (loadedAttachments.length > 0) document.getElementById('fileStatus').innerHTML = `<span style="color:var(--success);font-weight:bold;">✅ ${loadedAttachments.length}개 파일 불러옴</span>`;
+                    currentDiagnosisResult = obj.data;
+                    renderResult(obj.data);
+                    alert("✅ 현장 데이터를 성공적으로 복구했습니다.");
+                }
+            }
+
+            async function quickSiteCheck() {
+                const site = document.getElementById('siteInput').value;
+                const logBox = document.getElementById('insightChatLog');
+
+                if (!site) return alert("현장명을 입력해야 이력을 검색할 수 있습니다.");
+
+                // 모달 개방 및 로딩 표시
+                document.getElementById('insightChatModal').style.display = 'flex';
+                logBox.innerHTML = `<div style="color:var(--accent); text-align:center;">📡 8080 서버가 [${site}] 현장 기록(MD)을 직접 탐색 중...</div>`;
+
+                try {
+                    // 🚨 [아키텍처 교정] 8082 포트(검색엔진) 우회 -> 8080 로컬 폴더 직접 타격
+                    const res = await fetch('/get_site_history_fast', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ site: site })
+                    });
+                    const json = await res.json();
+
+                    if (json.status === 'success') {
+                        logBox.innerHTML = `
+            <div class="ai-reply">
+                <span style="font-weight:800; color:var(--warning);">[과거 현장 조치 이력]</span><br><br>
+                ${json.data.replace(/\n/g, '<br>')}
+            </div>`;
+                    } else {
+                        throw new Error(json.error);
+                    }
+                } catch (e) {
+                    logBox.innerHTML = `<div style="color:var(--danger);">❌ 파일 직접 탐색 실패: ${e.message}</div>`;
+                }
+            }
+
+            // 🚨 2. PC 지휘소용 전략 채팅 전송 함수
+
+            function closeModals() {
+                document.querySelectorAll('.modal-overlay').forEach(m => m.style.display = 'none');
+            }
+
+            function simulateChart() {
+                const xLabel = document.getElementById('chartXFactor').value || 'X Factor';
+                const yLabel = document.getElementById('chartYFactor').value || 'Y Factor';
+                const ctx = document.getElementById('simulationChart').getContext('2d');
+                if (window.simChart) window.simChart.destroy();
+
+                const dataPoints = [];
+                const labels = [];
+                let val = 50;
+                for (let i = 1; i <= 10; i++) {
+                    labels.push(`${xLabel} ${i}`);
+                    val += (Math.random() * 20 - 5);
+                    dataPoints.push(Math.max(10, val).toFixed(1));
+                }
+
+                window.simChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: `${yLabel} 시뮬레이션 결과`,
+                            data: dataPoints,
+                            borderColor: '#06b6d4',
+                            backgroundColor: 'rgba(6, 182, 212, 0.2)',
+                            fill: true,
+                            tension: 0.4,
+                            borderWidth: 2,
+                            pointRadius: 4,
+                            pointBackgroundColor: '#f59e0b'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        scales: { y: { beginAtZero: false }, x: { grid: { color: 'rgba(255,255,255,0.05)' } } },
+                        plugins: { legend: { labels: { color: 'white' } } }
+                    }
+                });
+            }
+        </script>
+
+        <div id="historyModal" class="modal-overlay" style="display:none;">
+            <div class="modal-content" style="max-width: 1200px;">
+                <button class="modal-close" onclick="closeModals()">×</button>
+                <div class="card-title">📘 사내 지식 베이스(RAG) 검색 결과</div>
+                <div
+                    style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; max-height: 70vh; overflow-y: auto;">
+                    <div>
+                        <h3
+                            style="color:var(--accent); font-size: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 5px;">
+                            📚 기술 표준 (Manual)</h3>
+                        <div id="manualOverviewBox" class="analysis-text"
+                            style="font-size:0.85rem; color: var(--text-muted);"></div>
+                    </div>
+                    <div>
+                        <h3
+                            style="color:var(--warning); font-size: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 5px;">
+                            📂 과거 사례 (Case)</h3>
+                        <div id="caseOverviewBox" class="analysis-text"
+                            style="font-size:0.85rem; color: var(--text-muted);"></div>
+                    </div>
+                    <div>
+                        <h3
+                            style="color:var(--success); font-size: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 5px;">
+                            📝 현장 분석 (MD/Backup)</h3>
+                        <div id="analysisOverviewBox" class="analysis-text"
+                            style="font-size:0.85rem; color: var(--text-muted);"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="insightChatModal" class="modal-overlay" style="display:none;">
+            <div class="modal-content" style="max-width: 1000px; height: 85vh; display: flex; flex-direction: column;">
+                <button class="modal-close"
+                    onclick="document.getElementById('insightChatModal').style.display='none'">×</button>
+                <div class="card-title">💡 현장 심층 대화</div>
+
+                <div id="insightChatLog"
+                    style="flex: 1; overflow-y: auto; background: #070f1e; padding: 25px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 15px;">
+                </div>
+
+                <div
+                    style="background: #1e293b; padding: 15px; border-radius: 8px; display: flex; flex-direction: column; gap: 10px;">
+                    <div style="display: flex; gap: 10px; align-items: center;">
+                        <label style="font-size: 0.85rem; color: var(--accent); font-weight: bold;">분석 엔진 선택:</label>
+                        <select id="insightModelSelect"
+                            style="background: #0f172a; color: white; border: 1px solid var(--border); padding: 5px 10px; border-radius: 4px;">
+                            <option value="models/gemini-2.5-flash" selected>빠른 상황 판단</option>
+                            <option value="models/gemini-2.5-pro">심층 전략 수립</option>
+                            <option value="models/gemini-3.1-pro-preview">고도의 물리 추론</option>
+                        </select>
+                        <span style="color: var(--text-muted); font-size: 0.8rem;">* 대화 흐름에 따라 엔진을 자유롭게 변경하십시오.</span>
+                    </div>
+                    <div style="display: flex; gap: 4px; position: relative; height: 100px; align-items: stretch;">
+                        <div style="flex: 1; position: relative; display: flex;">
+                            <textarea id="insightChatInput" placeholder="전술 지시 입력..."
+                                onkeydown="if(event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); sendInsightChat(); }"
+                                style="flex: 1; height: 100%; box-sizing: border-box; background: #000; color: #38bdf8; border: 1px solid var(--accent); border-radius: 8px; padding: 10px; padding-bottom: 25px; resize: none; font-family: 'Pretendard'; font-size: 0.95rem; line-height: 1.4;"></textarea>
+
+                            <div id="tacticalImagePreview"
+                                style="position: absolute; bottom: 5px; left: 10px; display: flex; gap: 4px; pointer-events: none;">
+                            </div>
+                        </div>
+
+                        <button class="primary-btn" onclick="sendInsightChat()"
+                            style="flex: none; width: 2cm; min-width: 2cm; height: 100%; margin: 0; padding: 0; font-size: 0.75rem; line-height: 1.1; letter-spacing: -1px; display: flex; align-items: center; justify-content: center; text-align: center;">대화
+                            입력</button>
+
+                        <input type="file" id="tacticalImageUpload" accept="image/*" multiple style="display:none;"
+                            onchange="handleTacticalImage(this)">
+                        <button class="secondary-btn"
+                            style="flex: none; width: 2cm; min-width: 2cm; height: 100%; margin: 0; padding: 0; background: #334155; font-size: 1.2rem; display: flex; align-items: center; justify-content: center;"
+                            onclick="document.getElementById('tacticalImageUpload').click()" title="사진 추가">📷</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="chartModal" class="modal-overlay" style="display:none;">
+            <div class="modal-content" style="max-width: 800px;">
+                <button class="modal-close" onclick="closeModals()">×</button>
+                <div class="card-title">📊 엔지니어링 시뮬레이션</div>
+                <div style="display:flex; gap:10px; margin-bottom:20px;">
+                    <input type="text" id="chartXFactor" placeholder="X축 인자"
+                        style="flex:1; padding:8px; background:#000; color:#fff; border:1px solid var(--border);">
+                    <input type="text" id="chartYFactor" placeholder="Y축 인자"
+                        style="flex:1; padding:8px; background:#000; color:#fff; border:1px solid var(--border);">
+                    <button class="secondary-btn" onclick="simulateChart()">시뮬레이션 가동</button>
+                </div>
+                <canvas id="simulationChart"></canvas>
+            </div>
+        </div>
+
+</body>
+
+</html>
